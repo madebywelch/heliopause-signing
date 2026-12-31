@@ -5,7 +5,7 @@ permissions: {}
 jobs:
   subject:
     runs-on: ubuntu-latest
-    environment: signing-check
+    environment: signing
     permissions:
       id-token: write
     steps:
