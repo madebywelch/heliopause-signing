@@ -21,13 +21,27 @@ export CARGO_TARGET_X86_64_PC_WINDOWS_GNULLVM_RUSTFLAGS='-C target-feature=+crt-
 target=x86_64-pc-windows-gnullvm
 echo '56265e1b708ae01adcd6577cee6fa6ed2ae71acb0fa2890e9a4bcb36f0f45769  game/Tools/Updater/release.pub' | shasum -a 256 -c -
 export FEED_URL=https://dl.playheliopause.com PUBLIC_KEY="$(paste -sd ' ' game/Tools/Updater/release.pub)"
+if [[ -n "${PART:-}" ]]; then
+    # One part of the launcher's own tests. They open windows and listen to clicks, so inside a part one after the other.
+    cd "$root/game/Tools/Updater"
+    slow=(shelf starter storm update)
+    if [[ $PART != rest ]]; then
+        cargo test --locked --features publish,sample --test "$PART" -- --test-threads=1
+        exit
+    fi
+    cargo test --locked --features publish,sample --lib --bins -- --test-threads=1
+    for file in tests/*.rs; do
+        name=$(basename "$file" .rs)
+        if [[ " ${slow[*]} " != *" $name "* ]]; then cargo test --locked --features publish,sample --test "$name" -- --test-threads=1; fi
+    done
+    exit
+fi
 for tree in old game; do
     cd "$root/$tree/Tools/Updater"
     cmp release.pub "$root/game/Tools/Updater/release.pub"
     cargo build --locked --release --bin Heliopause --features sample --target "$target"
     cp "target/$target/release/Heliopause.exe" "$root/$tree.exe"
 done
-bash test.sh
 cargo build --locked --release --bin Heliopause --target "$target"
 cargo build --locked --release --features publish --bin publish
 publish=$PWD/target/release/publish

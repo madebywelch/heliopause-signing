@@ -77,6 +77,31 @@ jobs:
           if-no-files-found: error
           retention-days: 2
 
+  tests:
+    needs: plan
+    if: needs.plan.outputs.number
+    runs-on: macos-15
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        part: [shelf, starter, storm, update, rest]
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: madebywelch/heliopause
+          ref: ${{ needs.plan.outputs.commit }}
+          path: game
+          sparse-checkout: Tools/Updater
+          persist-credentials: false
+      - run: bash build.sh
+        env:
+          PART: ${{ matrix.part }}
+
   trial:
     needs: [plan, build]
     runs-on: windows-2025
@@ -102,7 +127,7 @@ jobs:
           NUMBER: ${{ needs.plan.outputs.number }}
 
   validate:
-    needs: [plan, trial]
+    needs: [plan, tests, trial]
     if: success() && github.run_attempt == 1
     runs-on: ubuntu-24.04
     permissions:
@@ -212,7 +237,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
   failure:
-    needs: [plan, build, trial, validate, notice, sign]
+    needs: [plan, build, tests, trial, validate, notice, sign]
     if: failure() && github.repository == 'madebywelch/heliopause-signing' && github.ref == 'refs/heads/main'
     environment: notify
     runs-on: ubuntu-24.04
