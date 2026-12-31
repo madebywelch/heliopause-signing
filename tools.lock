@@ -1,0 +1,5 @@
+363255fc6383e76914f449499d3262fffa7cedbd1f3141f43a042656372ed1f4 https://static.rust-lang.org/dist/2026-12-24/rustc-1.101.0-aarch64-apple-darwin.tar.xz
+b0605e3bfa84d23e6566f91c8b7451b75f45ea20bb43ebb86c646c48ddfc6d37 https://static.rust-lang.org/dist/2026-12-24/cargo-1.101.0-aarch64-apple-darwin.tar.xz
+7122678529507c84881fe191fa2be6d28014b9cbf73723853d161680bffe2b0d https://static.rust-lang.org/dist/2026-12-24/rust-std-1.101.0-aarch64-apple-darwin.tar.xz
+eea693227714dc4f48a582105d2cd794deaebf37dd0ee6fea5fae737d669c33a https://static.rust-lang.org/dist/2026-12-24/rust-std-1.101.0-x86_64-pc-windows-gnullvm.tar.xz
+b4351e7d29b9b0a706802a29e9006b0c617e06608d8d781d521d463c783bf46c https://github.com/mstorsjo/llvm-mingw/releases/download/20261215/llvm-mingw-20261215-ucrt-macos-universal.tar.xz
