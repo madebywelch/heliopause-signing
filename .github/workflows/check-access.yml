@@ -1,0 +1,15 @@
+# Shows that this repository, and only its environment "signing", can log in to the signing service. It signs nothing.
+name: check access
+on: workflow_dispatch
+permissions: {}
+jobs:
+  subject:
+    runs-on: ubuntu-latest
+    environment: signing-check
+    permissions:
+      id-token: write
+    steps:
+      - name: Show who we are for the signing service, without the token itself
+        run: |
+          curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=api://AzureADTokenExchange" |
+            jq -r .value | cut -d. -f2 | tr '_-' '/+' | base64 -d 2>/dev/null | jq '{sub, ref, repository_id, environment, workflow_ref}'
