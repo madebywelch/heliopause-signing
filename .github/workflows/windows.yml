@@ -30,6 +30,7 @@ jobs:
       number: ${{ steps.source.outputs.number }}
       commit: ${{ steps.source.outputs.commit }}
       base: ${{ steps.source.outputs.base }}
+      made: ${{ steps.source.outputs.made }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -70,6 +71,7 @@ jobs:
           bash build.sh
         env:
           NUMBER: ${{ needs.plan.outputs.number }}
+          MADE: ${{ needs.plan.outputs.made }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: trial
@@ -242,6 +244,7 @@ jobs:
     environment: notify
     runs-on: ubuntu-24.04
     permissions:
+      actions: read
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -249,4 +252,6 @@ jobs:
           persist-credentials: false
       - run: python3 -I gate.py failure
         env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ needs.plan.outputs.number }}
           SLACK: ${{ secrets.SLACK_WEBHOOK }}

@@ -37,10 +37,14 @@ def sha(value):
     return value
 
 
-def version(commit):
-    url = f'https://raw.githubusercontent.com/{game}/{sha(commit)}/Tools/Updater/Cargo.toml'
+def source(commit, name):
+    url = f'https://raw.githubusercontent.com/{game}/{sha(commit)}/Tools/Updater/{name}'
     with urlopen(url, timeout=30) as response:
-        manifest = response.read().decode()
+        return response.read().decode()
+
+
+def version(commit):
+    manifest = source(commit, 'Cargo.toml')
     return int(re.search(r'^version = "([1-9][0-9]{0,8})\.\d+\.\d+"$', manifest, re.M)[1])
 
 
@@ -79,7 +83,13 @@ def plan():
     require(number == old + 1 and (not live or number >= 7), 'Unexpected version')
     if live and (api(f'git/matching-refs/tags/review-{number}-') or not ready()):
         return
-    output(number=number, commit=commit, base=base)
+    if 'SOURCE_DATE_EPOCH' not in source(commit, 'build.rs'):
+        print('This source stamps the minute of its build, so the trial would find the public feed too old. Waits for a newer one.')
+        return
+    # The launcher refuses feeds older than itself. The public feed is newer than its source, but rarely newer than this build.
+    newest = api('commits?path=Tools/Updater&per_page=1', project=game)[0]['commit']['committer']['date']
+    made = int(datetime.datetime.fromisoformat(newest.replace('Z', '+00:00')).timestamp())
+    output(number=number, commit=commit, base=base, made=made)
 
 
 def check(path, signed=False):
@@ -194,6 +204,24 @@ def publish():
     api(f'releases/{release_id}', {'draft': False}, method='PATCH')
 
 
+def broken(run):
+    jobs = api(f'actions/runs/{run}/jobs?per_page=100')['jobs']
+    return sorted(f"{job['name']}: " + next((step['name'] for step in job['steps'] if step['conclusion'] == 'failure'),
+                                             'did not finish')
+                  for job in jobs if job['conclusion'] in ('failure', 'timed_out'))
+
+
+def failure():
+    now = broken(env['GITHUB_RUN_ID'])
+    past = [run for run in api('actions/workflows/windows.yml/runs?status=completed&per_page=5')['workflow_runs']
+            if run['id'] < int(env['GITHUB_RUN_ID'])]
+    if past and past[0]['conclusion'] == 'failure' and broken(past[0]['id']) == now:
+        print('Same failure as the run before, already reported', now)
+        return
+    slack(f"Windows launcher {env['NUMBER'] or ''} was not released. Players keep the one they have.\n"
+          + '\n'.join(now)[:1500] + '\nThe next try runs by itself within the hour. Repeats of this failure stay silent.')
+
+
 if __name__ == '__main__':
     {'plan': plan, 'validate': validate, 'announce': announce, 'reserve': reserve, 'publish': publish,
-     'failure': lambda: slack('Windows launcher workflow failed. Check the run.')}[sys.argv[1]]()
+     'failure': failure}[sys.argv[1]]()

@@ -42,7 +42,7 @@ for tree in old game; do
     cargo build --locked --release --bin Heliopause --features sample --target "$target"
     cp "target/$target/release/Heliopause.exe" "$root/$tree.exe"
 done
-cargo build --locked --release --bin Heliopause --target "$target"
+SOURCE_DATE_EPOCH=${MADE:?} cargo build --locked --release --bin Heliopause --target "$target"
 cargo build --locked --release --features publish --bin publish
 publish=$PWD/target/release/publish
 mv "$root/old.exe" "$root/kit/Heliopause.exe"

@@ -79,6 +79,11 @@ for crash in (True, False):
     process.wait(10)
     if crash:
         slot.with_suffix('.fault').write_text('crash')
+    else:
+        # The kit's feed is minutes old and newer than the public one. A player's launcher never saw it, so forget it.
+        state = json.loads((home / 'state.json').read_text())
+        state['serial'] = 0
+        (home / 'state.json').write_text(json.dumps(state))
     click().wait(20)
     if crash:
         wait('Trial started', lambda: turn().get('stage') == 'Opened')
